@@ -38,4 +38,7 @@ PWM is advantageous because it allows for efficient control of power delivery an
 
 Overall, PWM is a versatile technique that provides a flexible and efficient means of controlling voltage, power, or other parameters in a wide range of electronic and electrical systems.
 
+## Hydraulic Robotic Arm
+- Making a robot using syringe and popsicle sticks. https://www.youtube.com/watch?v=j4vn2uHj3Wg
+
 
