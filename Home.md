@@ -225,6 +225,25 @@ end
 - **Simplified Kinematics**: Uses a basic approach to move the arm; real robots need more robust inverse kinematics.
 - **No Real Camera**: Object detection is hardcoded. For a real camera, integrate MATLAB’s `webcam` function and Computer Vision Toolbox.
 
+
+```
+Task 1: Moving to ingredient...
+Ingredient picked up.
+Task 2: Pouring into pan...
+Pouring complete.
+Task 3: Stirring in pan...
+Stirring complete.
+Cooking task completed!
+>> 
+```
+
+the arm moved around but it didnt even get to cooking
+
+![image](https://github.com/user-attachments/assets/6a232efd-00d6-43e4-9ba7-d9ef471dc0ba)
+
+
+
+
 ---
 
 ### **Next Steps for Real Implementation**
