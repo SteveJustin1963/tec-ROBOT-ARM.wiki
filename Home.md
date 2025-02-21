@@ -53,8 +53,7 @@ Since MATLAB doesn’t directly interface with hardware like servos or cameras i
 
 ### **MATLAB Code: KitchenBot Simulation**
 
-```matlab
-% KitchenBot Simulation
+```% KitchenBot Simulation
 % Simulates a robotic arm with camera for basic cooking tasks
 % Date: February 20, 2025
 clear; clc; close all;
@@ -75,13 +74,6 @@ ingredient_pos = [-5, 5]; % Ingredient bowl location
 % Simulated camera "sees" objects (pan and ingredient)
 disp('Camera detecting objects...');
 detected_objects = struct('Pan', pan_pos, 'Ingredient', ingredient_pos);
-
-% --- Forward Kinematics Function ---
-function [x, y] = forward_kinematics(theta1, theta2, L1, L2)
-    % Calculate end effector position given joint angles
-    x = L1 * cosd(theta1) + L2 * cosd(theta1 + theta2);
-    y = L1 * sind(theta1) + L2 * sind(theta1 + theta2);
-end
 
 % --- Task: Move to Ingredient, Pour into Pan, Stir ---
 figure('Name', 'KitchenBot Simulation');
@@ -170,7 +162,14 @@ hold off;
 legend('show');
 disp('Cooking task completed!');
 
-% --- Helper Function: Plot Arm ---
+% --- Helper Functions Below ---
+
+function [x, y] = forward_kinematics(theta1, theta2, L1, L2)
+    % Calculate end effector position given joint angles
+    x = L1 * cosd(theta1) + L2 * cosd(theta1 + theta2);
+    y = L1 * sind(theta1) + L2 * sind(theta1 + theta2);
+end
+
 function plot_arm(theta1, theta2, L1, L2)
     % Calculate joint positions
     x0 = 0; y0 = 0; % Base at origin
@@ -183,7 +182,6 @@ function plot_arm(theta1, theta2, L1, L2)
     plot(x2, y2, 'k*', 'MarkerSize', 10, 'DisplayName', 'Gripper');
 end
 
-% --- Helper Function: Plot Kitchen Objects ---
 function plot_objects(pan_pos, ingredient_pos)
     plot(pan_pos(1), pan_pos(2), 'ro', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Pan');
     plot(ingredient_pos(1), ingredient_pos(2), 'bo', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Ingredient');
