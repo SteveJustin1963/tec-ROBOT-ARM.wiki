@@ -254,3 +254,219 @@ the arm moved around but it didnt even get to cooking
 
 This code provides a proof-of-concept to test the KitchenBot idea. Let me know if you want to refine it further—e.g., add hardware control or improve the stirring motion! What do you think?
 
+
+//
+
+Thanks for the feedback! You're right—if the arm isn’t effectively moving the ingredient to the pan, it’s likely because the simplified inverse kinematics in the code isn’t precise enough to reach the exact target positions consistently, or the simulation lacks a clear mechanism to "transfer" the ingredient. Let’s refine the code to:
+1. Improve the arm’s ability to reach precise targets (ingredient and pan).
+2. Simulate picking up and transferring the ingredient explicitly.
+
+I’ll adjust the inverse kinematics to use a more controlled approach and add a visual cue for the ingredient moving with the gripper. Here’s the updated MATLAB code:
+
+---
+
+### **Updated MATLAB Code: KitchenBot Simulation**
+
+```matlab
+% KitchenBot Simulation
+% Simulates a robotic arm with camera for basic cooking tasks with ingredient transfer
+% Date: February 20, 2025
+clear; clc; close all;
+
+% --- Parameters ---
+L1 = 10; % Length of arm segment 1 (base to elbow, in cm)
+L2 = 8;  % Length of arm segment 2 (elbow to gripper, in cm)
+dt = 0.1; % Time step for animation (seconds)
+
+% Kitchen workspace (2D plane)
+workspace = [-20 20 -5 20]; % [xmin xmax ymin ymax]
+
+% Object positions (x, y coordinates in cm)
+pan_pos = [5, 5];        % Pan location
+ingredient_pos = [-5, 5]; % Initial ingredient bowl location
+ingredient_current_pos = ingredient_pos; % Track ingredient position
+
+% --- Simulate Camera Detection ---
+disp('Camera detecting objects...');
+detected_objects = struct('Pan', pan_pos, 'Ingredient', ingredient_pos);
+
+% --- Task: Move to Ingredient, Pick Up, Pour into Pan, Stir ---
+figure('Name', 'KitchenBot Simulation');
+hold on;
+axis(workspace);
+grid on;
+xlabel('X (cm)');
+ylabel('Y (cm)');
+title('KitchenBot Robotic Arm Cooking Simulation');
+
+% Plot initial kitchen objects
+plot(pan_pos(1), pan_pos(2), 'ro', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Pan');
+plot(ingredient_pos(1), ingredient_pos(2), 'bo', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Ingredient');
+
+% Initial arm position (angles in degrees)
+theta1 = 45; % Base angle
+theta2 = -30; % Elbow angle
+
+% Flag to track if ingredient is picked up
+ingredient_picked = false;
+
+% Simulate cooking sequence
+for task = 1:3
+    switch task
+        case 1 % Move to ingredient and pick it up
+            disp('Task 1: Moving to ingredient...');
+            target = ingredient_pos;
+            num_steps = 30; % More steps for smoother motion
+            for i = 1:num_steps
+                % Improved inverse kinematics (move toward target)
+                [x, y] = forward_kinematics(theta1, theta2, L1, L2);
+                error_x = target(1) - x;
+                error_y = target(2) - y;
+                % Reduce step size for precision
+                theta1 = theta1 + 0.1 * error_x;
+                theta2 = theta2 + 0.1 * error_y;
+
+                % Plot arm and objects
+                cla;
+                plot_objects(pan_pos, ingredient_current_pos, ingredient_picked);
+                plot_arm(theta1, theta2, L1, L2);
+                pause(dt);
+            end
+            % Simulate picking up ingredient
+            if norm([x - target(1), y - target(2)]) < 1 % Close enough to pick up
+                ingredient_picked = true;
+                disp('Ingredient picked up.');
+            end
+
+        case 2 % Move to pan and pour
+            disp('Task 2: Pouring into pan...');
+            target = pan_pos;
+            for i = 1:num_steps
+                [x, y] = forward_kinematics(theta1, theta2, L1, L2);
+                error_x = target(1) - x;
+                error_y = target(2) - y;
+                theta1 = theta1 + 0.1 * error_x;
+                theta2 = theta2 + 0.1 * error_y;
+
+                % Update ingredient position if picked up
+                if ingredient_picked
+                    ingredient_current_pos = [x, y]; % Ingredient moves with gripper
+                end
+
+                % Plot arm and objects
+                cla;
+                plot_objects(pan_pos, ingredient_current_pos, ingredient_picked);
+                plot_arm(theta1, theta2, L1, L2);
+                pause(dt);
+            end
+            % Simulate pouring (ingredient stays at pan)
+            if ingredient_picked && norm([x - pan_pos(1), y - pan_pos(2)]) < 1
+                ingredient_current_pos = pan_pos;
+                ingredient_picked = false;
+                disp('Pouring complete.');
+            end
+
+        case 3 % Stir in pan
+            disp('Task 3: Stirring in pan...');
+            for i = 1:50 % Simulate stirring motion
+                % Circular stirring motion around pan center
+                stir_radius = 2;
+                theta_stir = 360 * (i / 50);
+                target_x = pan_pos(1) + stir_radius * cosd(theta_stir);
+                target_y = pan_pos(2) + stir_radius * sind(theta_stir);
+
+                [x, y] = forward_kinematics(theta1, theta2, L1, L2);
+                error_x = target_x - x;
+                error_y = target_y - y;
+                theta1 = theta1 + 0.1 * error_x;
+                theta2 = theta2 + 0.1 * error_y;
+
+                % Plot arm and objects
+                cla;
+                plot_objects(pan_pos, ingredient_current_pos, ingredient_picked);
+                plot_arm(theta1, theta2, L1, L2);
+                pause(dt/2);
+            end
+            disp('Stirring complete.');
+    end
+end
+
+hold off;
+legend('show');
+disp('Cooking task completed!');
+
+% --- Helper Functions Below ---
+
+function [x, y] = forward_kinematics(theta1, theta2, L1, L2)
+    % Calculate end effector position given joint angles
+    x = L1 * cosd(theta1) + L2 * cosd(theta1 + theta2);
+    y = L1 * sind(theta1) + L2 * sind(theta1 + theta2);
+end
+
+function plot_arm(theta1, theta2, L1, L2)
+    % Calculate joint positions
+    x0 = 0; y0 = 0; % Base at origin
+    x1 = L1 * cosd(theta1); y1 = L1 * sind(theta1); % Elbow
+    [x2, y2] = forward_kinematics(theta1, theta2, L1, L2); % End effector
+
+    % Plot arm segments
+    plot([x0 x1], [y0 y1], 'b-', 'LineWidth', 2, 'DisplayName', 'Arm Segment 1');
+    plot([x1 x2], [y1 y2], 'g-', 'LineWidth', 2, 'DisplayName', 'Arm Segment 2');
+    plot(x2, y2, 'k*', 'MarkerSize', 10, 'DisplayName', 'Gripper');
+end
+
+function plot_objects(pan_pos, ingredient_pos, ingredient_picked)
+    % Plot pan
+    plot(pan_pos(1), pan_pos(2), 'ro', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Pan');
+    % Plot ingredient (blue if not picked, green if in pan)
+    if ingredient_picked
+        % Ingredient is with gripper, don’t plot it separately
+    elseif isequal(ingredient_pos, pan_pos)
+        plot(ingredient_pos(1), ingredient_pos(2), 'go', 'MarkerSize', 8, 'LineWidth', 2, 'DisplayName', 'Ingredient in Pan');
+    else
+        plot(ingredient_pos(1), ingredient_pos(2), 'bo', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Ingredient');
+    end
+end
+```
+
+---
+
+### **Key Improvements**
+1. **Better Targeting**:
+   - Reduced the step size in the inverse kinematics (`0.5` to `0.1`) for finer control, ensuring the arm gets closer to the target.
+   - Increased `num_steps` to 30 for smoother and more accurate movement.
+
+2. **Ingredient Transfer**:
+   - Added `ingredient_current_pos` to track the ingredient’s location.
+   - When the arm reaches the ingredient (within 1 cm), it “picks it up” (`ingredient_picked = true`), and the ingredient moves with the gripper.
+   - When the arm reaches the pan, it “pours” by setting the ingredient’s position to the pan’s location and releasing it.
+
+3. **Visual Feedback**:
+   - The ingredient disappears from its original spot when picked up and reappears as a green dot in the pan after pouring.
+   - Updated `plot_objects` to reflect the ingredient’s state (blue when free, green when in the pan).
+
+---
+
+### **What to Expect**
+- **Task 1**: The arm moves to the ingredient, and the blue dot disappears when picked up.
+- **Task 2**: The arm carries the ingredient to the pan, and a green dot appears at the pan’s position once poured.
+- **Task 3**: The arm stirs around the pan while the ingredient stays in place.
+
+---
+
+### **How to Test**
+1. Copy this code into MATLAB and run it.
+2. Watch the arm:
+   - Move to `[-5, 5]` (ingredient).
+   - Carry the ingredient to `[5, 5]` (pan).
+   - Stir around the pan.
+3. Check the console for task updates.
+
+---
+
+### **If It Still Doesn’t Work**
+- **Arm Not Reaching**: The simple gradient descent kinematics might still overshoot or undershoot slightly. We could replace it with proper inverse kinematics equations (e.g., using `atan2` and trigonometry) if needed—let me know if you want that.
+- **Ingredient Not Moving**: Ensure the distance check (`norm < 1`) triggers; you can increase the threshold (e.g., `norm < 2`) if the arm isn’t getting close enough.
+
+Does this get the ingredient to the pan for you? Let me know how it runs or if you’d like further tweaks!
+
