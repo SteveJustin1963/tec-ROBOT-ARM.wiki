@@ -41,7 +41,7 @@ Overall, PWM is a versatile technique that provides a flexible and efficient mea
 ## Hydraulic Robotic Arm
 - Making a robot using syringe and popsicle sticks. https://www.youtube.com/watch?v=j4vn2uHj3Wg
 
-# matlab ver
+# matlab ver by GROK.AI
 Below is a MATLAB script to simulate and test the core functionality of the "KitchenBot" robotic arm with a camera for cooking. This code simplifies the concept into a 2D simulation, focusing on:
 - **Robotic arm movement** (basic kinematics for positioning the arm).
 - **Camera input** (simulated as detecting objects like a pan or ingredient).
