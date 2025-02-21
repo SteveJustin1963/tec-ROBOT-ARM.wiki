@@ -41,4 +41,199 @@ Overall, PWM is a versatile technique that provides a flexible and efficient mea
 ## Hydraulic Robotic Arm
 - Making a robot using syringe and popsicle sticks. https://www.youtube.com/watch?v=j4vn2uHj3Wg
 
+# matlab ver
+Below is a MATLAB script to simulate and test the core functionality of the "KitchenBot" robotic arm with a camera for cooking. This code simplifies the concept into a 2D simulation, focusing on:
+- **Robotic arm movement** (basic kinematics for positioning the arm).
+- **Camera input** (simulated as detecting objects like a pan or ingredient).
+- **Task execution** (e.g., stirring or pouring).
+
+Since MATLAB doesn’t directly interface with hardware like servos or cameras in a simulation environment, this code uses visualization and basic logic to mimic the robot’s behavior. You can later adapt it to real hardware using MATLAB’s Robotics Toolbox or by interfacing with Arduino/Raspberry Pi.
+
+---
+
+### **MATLAB Code: KitchenBot Simulation**
+
+```matlab
+% KitchenBot Simulation
+% Simulates a robotic arm with camera for basic cooking tasks
+% Date: February 20, 2025
+clear; clc; close all;
+
+% --- Parameters ---
+L1 = 10; % Length of arm segment 1 (base to elbow, in cm)
+L2 = 8;  % Length of arm segment 2 (elbow to gripper, in cm)
+dt = 0.1; % Time step for animation (seconds)
+
+% Kitchen workspace (2D plane)
+workspace = [-20 20 -5 20]; % [xmin xmax ymin ymax]
+
+% Object positions (x, y coordinates in cm)
+pan_pos = [5, 5];        % Pan location
+ingredient_pos = [-5, 5]; % Ingredient bowl location
+
+% --- Simulate Camera Detection ---
+% Simulated camera "sees" objects (pan and ingredient)
+disp('Camera detecting objects...');
+detected_objects = struct('Pan', pan_pos, 'Ingredient', ingredient_pos);
+
+% --- Forward Kinematics Function ---
+function [x, y] = forward_kinematics(theta1, theta2, L1, L2)
+    % Calculate end effector position given joint angles
+    x = L1 * cosd(theta1) + L2 * cosd(theta1 + theta2);
+    y = L1 * sind(theta1) + L2 * sind(theta1 + theta2);
+end
+
+% --- Task: Move to Ingredient, Pour into Pan, Stir ---
+figure('Name', 'KitchenBot Simulation');
+hold on;
+axis(workspace);
+grid on;
+xlabel('X (cm)');
+ylabel('Y (cm)');
+title('KitchenBot Robotic Arm Cooking Simulation');
+
+% Plot kitchen objects
+plot(pan_pos(1), pan_pos(2), 'ro', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Pan');
+plot(ingredient_pos(1), ingredient_pos(2), 'bo', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Ingredient');
+
+% Initial arm position (angles in degrees)
+theta1 = 45; % Base angle
+theta2 = -30; % Elbow angle
+
+% Simulate cooking sequence
+for task = 1:3
+    switch task
+        case 1 % Move to ingredient
+            disp('Task 1: Moving to ingredient...');
+            target = ingredient_pos;
+            num_steps = 20;
+            for i = 1:num_steps
+                % Simple inverse kinematics approximation (gradient descent)
+                [x, y] = forward_kinematics(theta1, theta2, L1, L2);
+                error_x = target(1) - x;
+                error_y = target(2) - y;
+                theta1 = theta1 + 0.5 * error_x; % Adjust angles
+                theta2 = theta2 + 0.5 * error_y;
+
+                % Plot arm
+                cla; % Clear previous arm
+                plot_objects(pan_pos, ingredient_pos); % Redraw objects
+                plot_arm(theta1, theta2, L1, L2);
+                pause(dt);
+            end
+            disp('Ingredient picked up.');
+
+        case 2 % Pour into pan
+            disp('Task 2: Pouring into pan...');
+            target = pan_pos;
+            for i = 1:num_steps
+                [x, y] = forward_kinematics(theta1, theta2, L1, L2);
+                error_x = target(1) - x;
+                error_y = target(2) - y;
+                theta1 = theta1 + 0.5 * error_x;
+                theta2 = theta2 + 0.5 * error_y;
+
+                % Plot arm
+                cla;
+                plot_objects(pan_pos, ingredient_pos);
+                plot_arm(theta1, theta2, L1, L2);
+                pause(dt);
+            end
+            disp('Pouring complete.');
+
+        case 3 % Stir in pan
+            disp('Task 3: Stirring in pan...');
+            for i = 1:50 % Simulate stirring motion
+                % Circular stirring motion around pan center
+                stir_radius = 2; % Stirring radius in cm
+                theta_stir = 360 * (i / 50); % Full circle
+                target_x = pan_pos(1) + stir_radius * cosd(theta_stir);
+                target_y = pan_pos(2) + stir_radius * sind(theta_stir);
+
+                [x, y] = forward_kinematics(theta1, theta2, L1, L2);
+                error_x = target_x - x;
+                error_y = target_y - y;
+                theta1 = theta1 + 0.5 * error_x;
+                theta2 = theta2 + 0.5 * error_y;
+
+                % Plot arm
+                cla;
+                plot_objects(pan_pos, ingredient_pos);
+                plot_arm(theta1, theta2, L1, L2);
+                pause(dt/2);
+            end
+            disp('Stirring complete.');
+    end
+end
+
+hold off;
+legend('show');
+disp('Cooking task completed!');
+
+% --- Helper Function: Plot Arm ---
+function plot_arm(theta1, theta2, L1, L2)
+    % Calculate joint positions
+    x0 = 0; y0 = 0; % Base at origin
+    x1 = L1 * cosd(theta1); y1 = L1 * sind(theta1); % Elbow
+    [x2, y2] = forward_kinematics(theta1, theta2, L1, L2); % End effector
+
+    % Plot arm segments
+    plot([x0 x1], [y0 y1], 'b-', 'LineWidth', 2, 'DisplayName', 'Arm Segment 1');
+    plot([x1 x2], [y1 y2], 'g-', 'LineWidth', 2, 'DisplayName', 'Arm Segment 2');
+    plot(x2, y2, 'k*', 'MarkerSize', 10, 'DisplayName', 'Gripper');
+end
+
+% --- Helper Function: Plot Kitchen Objects ---
+function plot_objects(pan_pos, ingredient_pos)
+    plot(pan_pos(1), pan_pos(2), 'ro', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Pan');
+    plot(ingredient_pos(1), ingredient_pos(2), 'bo', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Ingredient');
+end
+```
+
+---
+
+### **Explanation of the Code**
+1. **Setup**:
+   - Defines a 2-segment robotic arm with lengths `L1` and `L2`.
+   - Sets up a 2D workspace with a pan and ingredient at fixed positions.
+
+2. **Camera Simulation**:
+   - Mimics camera detection by predefining object positions (`pan_pos`, `ingredient_pos`). In a real system, this would use image processing (e.g., MATLAB’s Computer Vision Toolbox).
+
+3. **Kinematics**:
+   - `forward_kinematics`: Calculates the gripper’s position based on joint angles.
+   - Simplified inverse kinematics adjusts angles to reach target positions using a basic error correction loop.
+
+4. **Tasks**:
+   - **Task 1**: Moves the arm to the ingredient.
+   - **Task 2**: Moves to the pan and “pours” (simulated as reaching the pan).
+   - **Task 3**: Performs a circular stirring motion around the pan’s center.
+
+5. **Visualization**:
+   - Plots the arm’s segments and gripper in real-time, showing movement between tasks.
+   - Updates the display with a small delay (`dt`) for animation.
+
+---
+
+### **How to Run**
+1. Copy the code into MATLAB.
+2. Ensure you have a recent version of MATLAB (basic functionality works without additional toolboxes).
+3. Run the script and watch the arm move through the tasks in the figure window.
+
+---
+
+### **Limitations**
+- **Simulation Only**: This doesn’t control real hardware. To adapt for a physical robot, you’d need MATLAB’s Hardware Support Packages (e.g., for Arduino) or export to C for Raspberry Pi.
+- **Simplified Kinematics**: Uses a basic approach to move the arm; real robots need more robust inverse kinematics.
+- **No Real Camera**: Object detection is hardcoded. For a real camera, integrate MATLAB’s `webcam` function and Computer Vision Toolbox.
+
+---
+
+### **Next Steps for Real Implementation**
+1. **Hardware**: Replace simulation with servo control via MATLAB’s Arduino Support Package.
+   - Example: `writePosition(servo, angle)` for each joint.
+2. **Camera**: Use `webcam` and `imread` to process live images, detecting objects with edge detection or color thresholding.
+3. **Tasks**: Expand with precise timing (e.g., `tic`/`toc`) and sensor feedback (e.g., temperature).
+
+This code provides a proof-of-concept to test the KitchenBot idea. Let me know if you want to refine it further—e.g., add hardware control or improve the stirring motion! What do you think?
 
